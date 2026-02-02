@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WebSocket Message Tracker - Full View</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        background: #f5f5f5;
+        min-height: 100vh;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #007cff 0%, #0056b3 100%);
+        color: white;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 124, 255, 0.2);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+
+      .header-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .header h1 {
+        font-size: 24px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .header .subtitle {
+        font-size: 14px;
+        opacity: 0.9;
+      }
+
+      .controls {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .status {
+        display: flex;
+        align-items: center;
+        font-size: 14px;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 8px 12px;
+        border-radius: 20px;
+        margin-right: 12px;
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 8px;
+        background: #28a745;
+      }
+
+      .status-dot.inactive {
+        background: #dc3545;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .btn-primary {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+      }
+
+      .btn-primary:hover {
+        background: rgba(255, 255, 255, 0.3);
+      }
+
+      .btn-secondary {
+        background: #6c757d;
+        color: white;
+      }
+
+      .btn-secondary:hover {
+        background: #545b62;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        text-align: center;
+      }
+
+      .stat-value {
+        font-size: 32px;
+        font-weight: 700;
+        color: #007cff;
+        margin-bottom: 8px;
+      }
+
+      .stat-label {
+        font-size: 14px;
+        color: #6c757d;
+        font-weight: 500;
+      }
+
+      .filters {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+
+      .filter-row {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .filter-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #495057;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .filter-select,
+      .filter-input {
+        padding: 8px 12px;
+        border: 1px solid #dee2e6;
+        border-radius: 6px;
+        font-size: 14px;
+        min-width: 120px;
+      }
+
+      .filter-select:focus,
+      .filter-input:focus {
+        outline: none;
+        border-color: #007cff;
+        box-shadow: 0 0 0 2px rgba(0, 124, 255, 0.2);
+      }
+
+      .messages-section {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+      }
+
+      .messages-header {
+        background: #f8f9fa;
+        padding: 20px;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .messages-header h2 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #212529;
+      }
+
+      .messages-container {
+        max-height: 600px;
+        overflow-y: auto;
+        padding: 0;
+      }
+
+      .message {
+        border-bottom: 1px solid #f1f3f4;
+        padding: 16px 20px;
+        transition: background-color 0.2s;
+      }
+
+      .message:hover {
+        background: #f8f9fa;
+      }
+
+      .message:last-child {
+        border-bottom: none;
+      }
+
+      .message-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+      }
+
+      .message-type {
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 4px 8px;
+        border-radius: 4px;
+      }
+
+      .message-type.connected {
+        color: #155724;
+        background: #d4edda;
+      }
+
+      .message-type.opened {
+        color: #155724;
+        background: #d4edda;
+      }
+
+      .message-type.sent {
+        color: #004085;
+        background: #cce5ff;
+      }
+
+      .message-type.received {
+        color: #0c5460;
+        background: #bee5eb;
+      }
+
+      .message-type.closed {
+        color: #721c24;
+        background: #f8d7da;
+      }
+
+      .message-type.error {
+        color: #721c24;
+        background: #f8d7da;
+      }
+
+      .message-time {
+        font-size: 12px;
+        color: #6c757d;
+        font-family: monospace;
+      }
+
+      .message-url {
+        font-size: 12px;
+        color: #6c757d;
+        margin-bottom: 8px;
+        word-break: break-all;
+        font-family: monospace;
+      }
+
+      .message-data {
+        background: #f8f9fa;
+        border-radius: 6px;
+        padding: 12px;
+        font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+        font-size: 12px;
+        word-break: break-all;
+        white-space: pre-wrap;
+        max-height: 200px;
+        overflow-y: auto;
+        border: 1px solid #e9ecef;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #6c757d;
+      }
+
+      .empty-state h3 {
+        margin-bottom: 12px;
+        font-size: 20px;
+        color: #495057;
+      }
+
+      .empty-state p {
+        font-size: 14px;
+        line-height: 1.6;
+        max-width: 400px;
+        margin: 0 auto;
+      }
+
+      .loading {
+        text-align: center;
+        padding: 40px;
+        color: #6c757d;
+        font-size: 16px;
+      }
+
+      .error {
+        text-align: center;
+        padding: 20px;
+        color: #dc3545;
+        background: #f8d7da;
+        margin: 20px;
+        border-radius: 6px;
+        border: 1px solid #f5c6cb;
+      }
+
+      .connection-info {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 12px;
+        font-size: 12px;
+        color: #6c757d;
+      }
+
+      .connection-info span {
+        background: #e9ecef;
+        padding: 2px 6px;
+        border-radius: 3px;
+      }
+
+      @media (max-width: 768px) {
+        .header-content {
+          flex-direction: column;
+          gap: 15px;
+          text-align: center;
+        }
+
+        .controls {
+          flex-direction: column;
+          width: 100%;
+        }
+
+        .filter-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        .filter-group {
+          width: 100%;
+        }
+
+        .filter-select,
+        .filter-input {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="header-content">
+        <div>
+          <h1>WebSocket Message Tracker</h1>
+          <div class="subtitle">Monitor real-time WebSocket communications</div>
+        </div>
+        <div class="controls">
+          <div class="status">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Loading...</span>
+          </div>
+          <button class="btn btn-primary" id="refreshBtn">🔄 Refresh</button>
+          <button class="btn btn-secondary" id="clearBtn">🗑️ Clear</button>
+          <button class="btn btn-primary" id="exportBtn">📁 Export</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="totalCount">0</div>
+          <div class="stat-label">Total Messages</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="connectionCount">0</div>
+          <div class="stat-label">Connections</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="sentCount">0</div>
+          <div class="stat-label">Messages Sent</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="receivedCount">0</div>
+          <div class="stat-label">Messages Received</div>
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="filter-row">
+          <div class="filter-group">
+            <label class="filter-label">Message Type</label>
+            <select class="filter-select" id="typeFilter">
+              <option value="">All Types</option>
+              <option value="WS_MESSAGE_SENT">Sent</option>
+              <option value="WS_MESSAGE_RECEIVED">Received</option>
+              <option value="WS_CONNECTED">Connected</option>
+              <option value="WS_OPENED">Opened</option>
+              <option value="WS_CLOSED">Closed</option>
+              <option value="WS_ERROR">Error</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Connection ID</label>
+            <select class="filter-select" id="connectionFilter">
+              <option value="">All Connections</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Search</label>
+            <input
+              type="text"
+              class="filter-input"
+              id="searchFilter"
+              placeholder="Search messages..."
+            />
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Auto Refresh</label>
+            <select class="filter-select" id="autoRefreshFilter">
+              <option value="2000">2 seconds</option>
+              <option value="5000">5 seconds</option>
+              <option value="10000">10 seconds</option>
+              <option value="0">Off</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="messages-section">
+        <div class="messages-header">
+          <h2>WebSocket Messages</h2>
+          <span id="messageCount">0 messages</span>
+        </div>
+        <div class="messages-container" id="messagesContainer">
+          <div class="loading">Loading messages...</div>
+        </div>
+      </div>
+    </div>
+
+    <script src="fullpage.js"></script>
+  </body>
+</html>
